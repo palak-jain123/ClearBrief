@@ -57,13 +57,42 @@ export const CATEGORIES = [
   },
 ];
 
+function escapeRegExp(str) {
+  return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function matchesKeyword(sentenceLower, keyword) {
+  // Keywords ending in a space (e.g. "by ") are intentional phrase
+  // fragments, not whole words - keep them as plain substring checks.
+  // Everything else is matched on a word boundary so e.g. the "page"
+  // keyword does not fire on "homepage", and "app" does not fire on
+  // "application" twice or on unrelated words like "happy".
+  if (/[^a-z0-9]$/.test(keyword) || / /.test(keyword)) {
+    return sentenceLower.includes(keyword);
+  }
+  return new RegExp(`\\b${escapeRegExp(keyword)}\\b`).test(sentenceLower);
+}
+
+/**
+ * Finds which required category a sentence is about. When more than one
+ * category's keywords match, a specific match (e.g. "contact form" ->
+ * features) wins over scope's own keywords ("site"/"website"/"page"),
+ * since those are generic enough to appear in almost any sentence about a
+ * website - scope should only "win" when nothing more specific is present.
+ */
 export function findCategory(sentenceLower) {
+  const matches = [];
   for (const category of CATEGORIES) {
     for (const kw of category.keywords) {
-      if (sentenceLower.includes(kw)) return category;
+      if (matchesKeyword(sentenceLower, kw)) {
+        matches.push(category);
+        break;
+      }
     }
   }
-  return null;
+  if (matches.length === 0) return null;
+  const nonScope = matches.find((c) => c.key !== "scope");
+  return nonScope || matches[0];
 }
 
 export function getCategory(key) {

@@ -18,6 +18,8 @@ const WEEKDAYS = [
 
 const MUST_SHOULD_RE = /\b(must|should|need to|needs to|has to|have to|require[sd]?|include[sd]?|including)\b/i;
 
+const SELF_PROVIDE_RE = /\b(?:I|we)(?:'ll|\s+will|\s+can|\s+shall)\s+(?:provide|supply|send|write|prepare|handle|create|deliver)\b/i;
+
 /**
  * Looks for every concrete, checkable fact in a sentence: a page count, a
  * date/deadline, a money amount, a named colour, a named person introduced
@@ -70,17 +72,27 @@ export function collectConcreteFacts(sentence) {
     if (m) add("context", m[0]);
   }
 
-  // Named person introduced for content/contact -> contentOwner or contactHosting
-  m = sentence.match(/\b(?:contact|ask|email|reach out to|talk to)\s+([A-Z][a-zA-Z]+)\b/);
+  // Named person introduced for content/contact -> contentOwner or contactHosting.
+  // The keyword half is matched case-insensitively (sentences often open with
+  // "Contact ...") while the name itself must still start with a capital
+  // letter, so this never fires on a lowercase common noun.
+  m = sentence.match(/\b(?:[Cc]ontact|[Aa]sk|[Ee]mail|[Rr]each out to|[Tt]alk to)\s+([A-Z][a-zA-Z]+)\b/);
   if (m) {
     const key = /\b(host|hosting|domain|server)\b/i.test(sentence) ? "contactHosting" : "contentOwner";
     add(key, m[0]);
   }
 
-  // Explicit must/should/include paired with a recognised category
+  // A first-person commitment to provide content -> contentOwner
+  m = sentence.match(SELF_PROVIDE_RE);
+  if (m) add("contentOwner", m[0]);
+
+  // Explicit must/should/include paired with a recognised category. Scope
+  // is deliberately excluded here: "site"/"website" are generic enough to
+  // appear in almost any sentence, so the only way scope gets CONFIRMED is
+  // an actual page/section count (above) - never an incidental "must".
   if (MUST_SHOULD_RE.test(sentence)) {
     const category = findCategory(lower);
-    if (category && !found.has(category.key)) {
+    if (category && category.key !== "scope" && !found.has(category.key)) {
       const mm = sentence.match(MUST_SHOULD_RE);
       add(category.key, mm[0]);
     }
