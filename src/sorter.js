@@ -165,25 +165,35 @@ export function sortRequest(text, { extraCategories = [] } = {}) {
       });
     }
 
-    if (vagueMatches.length > 0) {
-      const primary = vagueMatches[0];
-      const categoryKey = category?.key || null;
-      if (categoryKey && categoryKey !== "context") touched.add(categoryKey);
+    // A vague word's category comes from the word itself (e.g. "ASAP" is
+    // always about the deadline), never guessed from some other keyword
+    // that happens to share the sentence - that's what caused "a modern
+    // website" to get wrongly filed as a scope/page-count question. Each
+    // vague word is its own point: a sentence with two vague words (e.g.
+    // "modern" and "quickly") must raise two separate decisions, and must
+    // mark both of their categories touched, not just the first one found.
+    for (const match of vagueMatches) {
+      const categoryKey = match.category || null;
+      if (categoryKey) touched.add(categoryKey);
       items.push({
         id: makeId(),
         status: "UNCLEAR",
         categoryKey,
-        quote: primary.quote,
+        quote: match.quote,
         sentence,
-        note: primary.question,
-        vagueWords: vagueMatches.map((v) => ({ word: v.word, quote: v.quote, question: v.question })),
+        note: match.question,
+        vagueWords: [{ word: match.word, category: match.category, quote: match.quote, question: match.question }],
       });
-      continue;
     }
 
-    if (facts.length > 0) continue;
-
-    if (category) {
+    // Independently of any vague word, a sentence can mention a required
+    // category by keyword without giving it a concrete value (e.g. "I need
+    // a website" mentions scope but gives no page count). That is its own
+    // ambiguous-instruction item, unless a concrete fact already confirmed
+    // this exact category, or a vague word already raised the same category
+    // (no need to ask about it twice in near-identical words).
+    const vagueCategoryKeys = new Set(vagueMatches.map((v) => v.category).filter(Boolean));
+    if (category && !facts.some((f) => f.categoryKey === category.key) && !vagueCategoryKeys.has(category.key)) {
       touched.add(category.key);
       items.push({
         id: makeId(),
@@ -194,18 +204,19 @@ export function sortRequest(text, { extraCategories = [] } = {}) {
         note: `This mentions ${category.label.toLowerCase()} but gives no concrete detail. ${category.missingQuestion}`,
         vagueWords: [],
       });
-      continue;
     }
 
-    items.push({
-      id: makeId(),
-      status: "CONFIRMED",
-      categoryKey: "context",
-      quote: sentence,
-      sentence,
-      note: null,
-      vagueWords: [],
-    });
+    if (facts.length === 0 && vagueMatches.length === 0 && !category) {
+      items.push({
+        id: makeId(),
+        status: "CONFIRMED",
+        categoryKey: "context",
+        quote: sentence,
+        sentence,
+        note: null,
+        vagueWords: [],
+      });
+    }
   }
 
   const allCategories = [...CATEGORIES, ...extraCategories];

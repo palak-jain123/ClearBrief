@@ -101,6 +101,27 @@ test("extraCategories from a template only ever produce MISSING items", () => {
   assert.equal(catalogItems[0].status, "MISSING");
 });
 
+test("a style vague word does not get mislabelled with a keyword from elsewhere in the sentence", () => {
+  const result = sortRequest("Build a modern website quickly for my bakery.");
+  const modernItem = result.items.find((i) => i.quote === "modern");
+  assert.ok(modernItem);
+  assert.equal(modernItem.categoryKey, null);
+  // "website" should still raise its own scope question, asking about pages - not style
+  const scopeItem = result.items.find((i) => i.categoryKey === "scope" && i.status === "UNCLEAR");
+  assert.ok(scopeItem);
+  assert.match(scopeItem.note, /page/i);
+});
+
+test("every vague word in a sentence gets its own item and touches its own category", () => {
+  const result = sortRequest("Build a modern website quickly for my bakery.");
+  const quicklyItem = result.items.find((i) => i.quote === "quickly");
+  assert.ok(quicklyItem);
+  assert.equal(quicklyItem.categoryKey, "deadline");
+  // deadline was addressed (if vaguely) by "quickly", so it must not also be MISSING
+  const deadlineMissing = result.items.find((i) => i.categoryKey === "deadline" && i.status === "MISSING");
+  assert.equal(deadlineMissing, undefined);
+});
+
 test("sorter never invents a quote not present in the source", () => {
   const text = "Launch by Friday with a login form.";
   const result = sortRequest(text);
