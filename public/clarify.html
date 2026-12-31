@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ClearBrief - Answer Questions</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <header class="site-header">
+    <h1>ClearBrief</h1>
+    <p class="tagline" id="page-tagline">Please answer the open questions below.</p>
+  </header>
+
+  <main id="main">
+    <section class="panel" id="status-panel">
+      <p id="status-message" role="status" aria-live="polite">Loading...</p>
+    </section>
+
+    <section class="panel" id="questions-panel" hidden aria-labelledby="questions-heading">
+      <h2 id="questions-heading">Open questions</h2>
+      <form id="answers-form"></form>
+      <div class="button-row">
+        <button type="button" id="submit-btn">Save answers</button>
+      </div>
+    </section>
+
+    <section class="panel" id="owner-panel" hidden aria-labelledby="owner-heading">
+      <h2 id="owner-heading">Answers received</h2>
+      <ul id="owner-answers-list" class="items-list"></ul>
+      <div class="button-row">
+        <button type="button" id="delete-link-btn" class="secondary">Delete this link and all its data</button>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="/clarify.js"></script>
+</body>
+</html>

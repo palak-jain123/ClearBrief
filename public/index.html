@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ClearBrief</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <header class="site-header">
+    <h1>ClearBrief</h1>
+    <p class="tagline">Paste a client request. Get back what's confirmed, what's unclear, and exactly what to ask.</p>
+  </header>
+
+  <main id="main">
+    <section class="panel" aria-labelledby="input-heading">
+      <h2 id="input-heading">1. Paste the request</h2>
+
+      <label for="request-input">Client request text</label>
+      <textarea id="request-input" rows="8" placeholder="Paste the client's message here, e.g. &quot;Build a modern website quickly.&quot;"></textarea>
+
+      <div class="field-row">
+        <label for="template-select">Starter template (optional)</label>
+        <select id="template-select">
+          <option value="">None</option>
+          <option value="shop">Shop / Online Store</option>
+          <option value="portfolio">Portfolio</option>
+          <option value="booking">Booking / Appointments</option>
+        </select>
+      </div>
+
+      <div class="field-row checkbox-row">
+        <input type="checkbox" id="ai-toggle" />
+        <label for="ai-toggle">Try AI-assisted parsing (optional - you review every suggestion before it counts)</label>
+      </div>
+
+      <div class="button-row">
+        <button type="button" id="sort-btn">Sort request</button>
+        <button type="button" id="clear-btn" class="secondary">Clear</button>
+      </div>
+
+      <p id="status-message" role="status" aria-live="polite"></p>
+    </section>
+
+    <section class="panel" id="results-section" hidden aria-labelledby="results-heading">
+      <h2 id="results-heading">2. Labelled points</h2>
+      <p class="hint">Every label below shows the exact words it came from. Nothing here was guessed.</p>
+      <ul id="items-list" class="items-list"></ul>
+    </section>
+
+    <section class="panel" id="vague-section" hidden aria-labelledby="vague-heading">
+      <h2 id="vague-heading">3. Vague words found</h2>
+      <p class="hint">These words sound like decisions but leave something open.</p>
+      <ul id="vague-list" class="vague-list"></ul>
+    </section>
+
+    <section class="panel" id="brief-section" hidden aria-labelledby="brief-heading">
+      <h2 id="brief-heading">4. Editable brief</h2>
+      <p class="hint">Only confirmed details are filled in. Edit any field freely before saving or exporting.</p>
+      <div id="brief-sections"></div>
+    </section>
+
+    <section class="panel" id="questions-section" hidden aria-labelledby="questions-heading">
+      <h2 id="questions-heading">5. Questions for the client</h2>
+      <p class="hint">Ranked by what blocks work the most. Each asks for exactly one decision.</p>
+      <ol id="questions-list" class="questions-list"></ol>
+
+      <div class="button-row">
+        <button type="button" id="copy-text-btn">Copy as plain text</button>
+        <button type="button" id="copy-md-btn">Copy as Markdown</button>
+        <button type="button" id="export-md-btn">Download Markdown</button>
+        <button type="button" id="save-draft-btn">Save draft</button>
+        <button type="button" id="create-link-btn" class="secondary">Create client answer link</button>
+      </div>
+
+      <div id="link-result" aria-live="polite"></div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>No sign-up. Nothing is stored unless you click "Save draft". <a href="/PRIVACY.md">Privacy details</a>.</p>
+  </footer>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
