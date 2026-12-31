@@ -1,0 +1,36 @@
+{
+  "id": "booking",
+  "name": "Booking / Appointments",
+  "categories": [
+    {
+      "key": "availability",
+      "label": "Booking Calendar & Availability",
+      "keywords": [],
+      "missingQuestion": "What days/hours are available for booking, and how far ahead can clients book?"
+    },
+    {
+      "key": "serviceList",
+      "label": "Service List & Duration",
+      "keywords": [],
+      "missingQuestion": "What services are offered, and how long does each one take?"
+    },
+    {
+      "key": "depositPolicy",
+      "label": "Payment / Deposit",
+      "keywords": [],
+      "missingQuestion": "Is a deposit required to book, and how much?"
+    },
+    {
+      "key": "cancellationPolicy",
+      "label": "Cancellation Policy",
+      "keywords": [],
+      "missingQuestion": "What is the cancellation/rescheduling policy?"
+    },
+    {
+      "key": "notifications",
+      "label": "Booking Notifications",
+      "keywords": [],
+      "missingQuestion": "Should clients get SMS/email confirmations and reminders?"
+    }
+  ]
+}

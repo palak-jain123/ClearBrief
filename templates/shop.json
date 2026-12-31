@@ -1,0 +1,30 @@
+{
+  "id": "shop",
+  "name": "Shop / Online Store",
+  "categories": [
+    {
+      "key": "catalog",
+      "label": "Product Catalog",
+      "keywords": [],
+      "missingQuestion": "How many products, and will they be organised into categories?"
+    },
+    {
+      "key": "payments",
+      "label": "Payments & Checkout",
+      "keywords": [],
+      "missingQuestion": "Which payment methods must checkout support (card, UPI, PayPal, cash on delivery)?"
+    },
+    {
+      "key": "shippingReturns",
+      "label": "Shipping & Returns",
+      "keywords": [],
+      "missingQuestion": "What are the shipping regions/rates and the returns policy?"
+    },
+    {
+      "key": "inventory",
+      "label": "Inventory Management",
+      "keywords": [],
+      "missingQuestion": "Who updates stock levels, and how often?"
+    }
+  ]
+}

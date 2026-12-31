@@ -1,0 +1,16 @@
+{
+  "name": "clearbrief",
+  "version": "1.0.0",
+  "description": "Turns a messy client request into a labelled, editable project brief with ranked clarification questions.",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server/server.js",
+    "test": "node --test"
+  },
+  "dependencies": {},
+  "devDependencies": {}
+}

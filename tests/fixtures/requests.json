@@ -1,0 +1,72 @@
+[
+  {
+    "id": "classic-vague",
+    "label": "Build a modern website quickly",
+    "text": "Build a modern website quickly for my business."
+  },
+  {
+    "id": "pages-and-deadline",
+    "label": "Pages with a concrete deadline",
+    "text": "I need a 5 page website. It must launch by June 15. The homepage should be clean and professional."
+  },
+  {
+    "id": "shop-with-budget",
+    "label": "Shop request with budget and features",
+    "text": "We need an online store with a shopping cart and checkout. Budget is $2000. It should look nice."
+  },
+  {
+    "id": "named-color-and-contact",
+    "label": "Named colour and named contact",
+    "text": "Use a navy and gold colour scheme. Contact Priya for the logo files. The site must include a contact form."
+  },
+  {
+    "id": "content-owner-stated",
+    "label": "Content owner explicitly stated",
+    "text": "I will provide all the photos and text myself. We need 3 pages: Home, About, Contact."
+  },
+  {
+    "id": "all-vague",
+    "label": "Entirely vague, no concrete facts",
+    "text": "Make it look nice and professional. Keep it simple and clean. We want something modern and attractive."
+  },
+  {
+    "id": "relative-deadline",
+    "label": "Relative but concrete deadline",
+    "text": "This needs to be done within 2 weeks. We must include a booking calendar."
+  },
+  {
+    "id": "multiline-request",
+    "label": "Multiline pasted email",
+    "text": "Hi team,\nWe need a portfolio site.\nPlease make it fast and modern.\nBudget is around 50000 rupees.\nThanks!"
+  },
+  {
+    "id": "definition-of-done",
+    "label": "Definition of done stated",
+    "text": "The project is done when the client signs off on the final design. We need 4 pages and the site must be mobile-friendly."
+  },
+  {
+    "id": "hosting-and-domain",
+    "label": "Hosting and domain mentioned",
+    "text": "Please host it on our existing GoDaddy domain. The deadline is 2026-03-01. We need some product pages."
+  },
+  {
+    "id": "minimal-request",
+    "label": "Very short, mostly missing",
+    "text": "Build me a website."
+  },
+  {
+    "id": "exclamations-and-questions",
+    "label": "Mixed punctuation including a client question",
+    "text": "We need this ASAP! Can you also add a blog? It must include a newsletter signup."
+  },
+  {
+    "id": "several-and-few",
+    "label": "Quantity vague words",
+    "text": "We need some photos and a few testimonials on the about page. There should be several call to action buttons."
+  },
+  {
+    "id": "fully-confirmed",
+    "label": "Mostly concrete, few gaps",
+    "text": "Build a 6 page website launching on 2026-04-10. Budget is 3000 dollars. I will provide all text and images. Contact Raj for hosting access. The project is done when all 6 pages pass review. It must include a search feature."
+  }
+]

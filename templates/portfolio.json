@@ -1,0 +1,30 @@
+{
+  "id": "portfolio",
+  "name": "Portfolio",
+  "categories": [
+    {
+      "key": "projectShowcase",
+      "label": "Project Showcase",
+      "keywords": [],
+      "missingQuestion": "How many projects/pieces should be featured, and in what order?"
+    },
+    {
+      "key": "testimonials",
+      "label": "Testimonials",
+      "keywords": [],
+      "missingQuestion": "Are there client testimonials to include, and who provides them?"
+    },
+    {
+      "key": "resume",
+      "label": "Resume / CV",
+      "keywords": [],
+      "missingQuestion": "Should a downloadable resume/CV be included, and who supplies the file?"
+    },
+    {
+      "key": "contactForm",
+      "label": "Contact Form",
+      "keywords": [],
+      "missingQuestion": "What should the contact form ask for, and where should submissions go?"
+    }
+  ]
+}
