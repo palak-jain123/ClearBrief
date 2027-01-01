@@ -2,7 +2,7 @@ import http from "node:http";
 import { readFile } from "node:fs/promises";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { dirname, join, extname, normalize, sep } from "node:path";
+import { dirname, join, resolve, extname, normalize, sep } from "node:path";
 
 import { sortRequest } from "../src/sorter.js";
 import { callAiModel, validateAiItems } from "../src/aiParse.js";
@@ -21,7 +21,11 @@ const ROOT = dirname(__dirname);
 const PUBLIC_DIR = join(ROOT, "public");
 const SRC_DIR = join(ROOT, "src");
 const TEMPLATES_DIR = join(ROOT, "templates");
-const DATA_DIR = join(ROOT, "data");
+// On most hosts this is a normal writable project-relative folder. Some
+// hosts (e.g. serverless platforms) only allow writes under a temp
+// directory, so DATA_DIR is overridable via an env var for those deploys -
+// see KNOWN_LIMITS.md for what that means for link persistence there.
+const DATA_DIR = process.env.DATA_DIR ? resolve(process.env.DATA_DIR) : join(ROOT, "data");
 const LINKS_FILE = join(DATA_DIR, "links.json");
 
 const ENABLE_AI = process.env.ENABLE_AI === "true";
@@ -38,15 +42,20 @@ const MIME_TYPES = {
 };
 
 // ---- data/links.json persistence -----------------------------------------
+//
+// On a read-only deployment (no writable DATA_DIR configured) this degrades
+// to an in-memory store instead of crashing the whole server: every route
+// unrelated to client-answer-links must keep working regardless of whether
+// this directory is writable. See KNOWN_LIMITS.md.
 
 function ensureDataDir() {
   if (!existsSync(DATA_DIR)) mkdirSync(DATA_DIR, { recursive: true });
 }
 
 function loadLinks() {
-  ensureDataDir();
-  if (!existsSync(LINKS_FILE)) return {};
   try {
+    ensureDataDir();
+    if (!existsSync(LINKS_FILE)) return {};
     return JSON.parse(readFileSync(LINKS_FILE, "utf8"));
   } catch {
     return {};
@@ -54,8 +63,15 @@ function loadLinks() {
 }
 
 function saveLinks(store) {
-  ensureDataDir();
-  writeFileSync(LINKS_FILE, JSON.stringify(store, null, 2), "utf8");
+  try {
+    ensureDataDir();
+    writeFileSync(LINKS_FILE, JSON.stringify(store, null, 2), "utf8");
+  } catch {
+    // Read-only filesystem (e.g. a serverless deployment with no DATA_DIR
+    // override) - the in-memory store for this warm instance still works,
+    // it just won't survive a cold start. Never let this take the rest of
+    // the server down.
+  }
 }
 
 let linkStore = loadLinks();
@@ -185,6 +201,7 @@ async function handleCreateLink(req, res) {
 }
 
 function getLinkOr404(res, token) {
+  purgeAndSave(); // lazy purge on every read, in addition to the startup/hourly sweep
   const record = linkStore[token];
   if (!record || isExpired(record)) {
     sendJson(res, 404, { ok: false, error: "link not found or expired" });
@@ -235,57 +252,66 @@ async function handleDeleteLink(req, res, token, ownerKey) {
 
 // ---- router ---------------------------------------------------------------
 
-export function createServer() {
-  return http.createServer(async (req, res) => {
-    try {
-      const url = new URL(req.url, "http://localhost");
-      const path = url.pathname;
+/**
+ * The entire request router, as a plain (req, res) => Promise<void> function
+ * with the same signature Node's http.createServer() callback uses. Kept
+ * separate from createServer() so it can also be exported as a serverless
+ * function entry point (see api/index.js) without needing its own copy of
+ * the routing logic.
+ */
+export async function requestHandler(req, res) {
+  try {
+    const url = new URL(req.url, "http://localhost");
+    const path = url.pathname;
 
-      if (path === "/api/ai-parse" && req.method === "POST") {
-        return await handleAiParse(req, res);
-      }
-
-      if (path === "/api/links" && req.method === "POST") {
-        return await handleCreateLink(req, res);
-      }
-
-      let m = path.match(/^\/api\/links\/([a-f0-9]{32})$/);
-      if (m && req.method === "GET") {
-        const ownerKey = url.searchParams.get("ownerKey");
-        if (ownerKey) return await handleGetLinkAnswersForOwner(req, res, m[1], ownerKey);
-        return await handleGetLink(req, res, m[1]);
-      }
-      if (m && req.method === "DELETE") {
-        const ownerKey = url.searchParams.get("ownerKey") || (await readJsonBody(req).catch(() => ({}))).ownerKey;
-        return await handleDeleteLink(req, res, m[1], ownerKey);
-      }
-
-      m = path.match(/^\/api\/links\/([a-f0-9]{32})\/answers$/);
-      if (m && req.method === "POST") {
-        return await handlePostAnswers(req, res, m[1]);
-      }
-
-      if (path === "/api/health" && req.method === "GET") {
-        return sendJson(res, 200, { ok: true, enableAi: ENABLE_AI });
-      }
-
-      // Static files
-      if (req.method === "GET" || req.method === "HEAD") {
-        if (path.startsWith("/src/")) {
-          if (await serveStatic(req, res, SRC_DIR, path.slice("/src".length))) return;
-        }
-        if (path.startsWith("/templates/")) {
-          if (await serveStatic(req, res, TEMPLATES_DIR, path.slice("/templates".length))) return;
-        }
-        const publicPath = path === "/" ? "/index.html" : path;
-        if (await serveStatic(req, res, PUBLIC_DIR, publicPath)) return;
-      }
-
-      sendJson(res, 404, { ok: false, error: "not found" });
-    } catch (err) {
-      sendJson(res, 500, { ok: false, error: err.message });
+    if (path === "/api/ai-parse" && req.method === "POST") {
+      return await handleAiParse(req, res);
     }
-  });
+
+    if (path === "/api/links" && req.method === "POST") {
+      return await handleCreateLink(req, res);
+    }
+
+    let m = path.match(/^\/api\/links\/([a-f0-9]{32})$/);
+    if (m && req.method === "GET") {
+      const ownerKey = url.searchParams.get("ownerKey");
+      if (ownerKey) return await handleGetLinkAnswersForOwner(req, res, m[1], ownerKey);
+      return await handleGetLink(req, res, m[1]);
+    }
+    if (m && req.method === "DELETE") {
+      const ownerKey = url.searchParams.get("ownerKey") || (await readJsonBody(req).catch(() => ({}))).ownerKey;
+      return await handleDeleteLink(req, res, m[1], ownerKey);
+    }
+
+    m = path.match(/^\/api\/links\/([a-f0-9]{32})\/answers$/);
+    if (m && req.method === "POST") {
+      return await handlePostAnswers(req, res, m[1]);
+    }
+
+    if (path === "/api/health" && req.method === "GET") {
+      return sendJson(res, 200, { ok: true, enableAi: ENABLE_AI });
+    }
+
+    // Static files
+    if (req.method === "GET" || req.method === "HEAD") {
+      if (path.startsWith("/src/")) {
+        if (await serveStatic(req, res, SRC_DIR, path.slice("/src".length))) return;
+      }
+      if (path.startsWith("/templates/")) {
+        if (await serveStatic(req, res, TEMPLATES_DIR, path.slice("/templates".length))) return;
+      }
+      const publicPath = path === "/" ? "/index.html" : path;
+      if (await serveStatic(req, res, PUBLIC_DIR, publicPath)) return;
+    }
+
+    sendJson(res, 404, { ok: false, error: "not found" });
+  } catch (err) {
+    sendJson(res, 500, { ok: false, error: err.message });
+  }
+}
+
+export function createServer() {
+  return http.createServer(requestHandler);
 }
 
 const isMain = process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1];

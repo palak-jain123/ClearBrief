@@ -80,10 +80,21 @@ directly from the design.
 
 ## Client answer links (Round 3 feature)
 
+- **On the deployed Vercel instance specifically, link storage is
+  best-effort, not a reliable 14 days.** Vercel's serverless filesystem is
+  read-only outside `/tmp`, and `/tmp` does not persist across cold starts or
+  separate instances. `DATA_DIR` is set to `/tmp/clearbrief-data` there so
+  writes succeed instead of crashing the request, but a link created on one
+  instance can simply not exist on the next cold start or redeploy - in
+  local smoke testing against the live deployment, create -> read-back ->
+  GET worked within the same short session, but nothing here guarantees it
+  survives to day 14. Run the app with `npm start` on a host with a real
+  persistent process (see README.md's "Deploying" section) if you need the
+  full 14-day guarantee this feature was built for.
 - Storage is a single `data/links.json` file read and rewritten on every
-  write. This is fine for a hackathon-scale deployment but is not safe under
-  concurrent writes at real scale (no file locking) and does not scale past a
-  single server process/instance.
+  write. This is fine for a persistent-process deployment but is not safe
+  under concurrent writes at real scale (no file locking) and does not scale
+  past a single server process/instance.
 - There is no rate limiting on link creation, answer submission, or owner-key
   guesses beyond the 128-bit key space itself.
 - The owner key is passed as a URL query parameter (`?ownerKey=...`) for

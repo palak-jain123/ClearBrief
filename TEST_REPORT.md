@@ -119,6 +119,35 @@ server/server.js`):
   `node:test` suite above, just an extra sanity check on the browser-only
   files that `node --test` does not otherwise import).
 
+## Deployed-instance smoke test (manual, via curl against production)
+
+After deploying to Vercel (https://clearbrief-eight.vercel.app), the
+serverless function initially crashed on every request with `EROFS:
+read-only file system, mkdir '/var/task/data'` (confirmed via `vercel
+logs`) - `loadLinks()` ran at module top level and tried to create a `data/`
+directory on a read-only filesystem. Fixed by (a) wrapping `loadLinks`/
+`saveLinks` in try/catch so link storage degrades to in-memory instead of
+crashing the whole server, and (b) setting `DATA_DIR=/tmp/clearbrief-data`
+as a Vercel project environment variable. Re-tested after the fix, all via
+curl against the live production URL:
+
+- `GET /api/health` -> `200 {"ok":true,"enableAi":false}` ✓
+- `GET /` -> `200`, serves the real `index.html` ✓
+- `GET /src/sorter.js`, `GET /styles.css`, `GET /templates/shop.json` -> all
+  `200` with correct content (confirms `includeFiles` bundled `src/`,
+  `public/`, and `templates/` correctly) ✓
+- `GET /does-not-exist.xyz` -> `404` ✓
+- `POST /api/ai-parse` (AI disabled, as configured) -> `200`, rule-based
+  items returned, `message` says AI is disabled ✓
+- `POST /api/links` -> `201`, a real token/owner key/URL returned ✓
+- `GET /api/links/:token` -> `200`, the questions just created read back
+  correctly ✓
+
+This confirms the deployed instance works for every feature as tested, but
+see the Client Answer Links entry in `KNOWN_LIMITS.md` for why link
+persistence specifically is best-effort (not a guaranteed 14 days) on this
+particular deployment target.
+
 ## Not tested / explicitly not measured
 
 - **No real browser/DOM testing was performed.** The browser-automation tool

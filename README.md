@@ -8,6 +8,8 @@ brief you can copy, export, or save as a draft.
 Built for **Code of Duty Hackathon 2026, Round 3** by **Team Zoro** (Tarun
 Jindal and Palak Jain).
 
+**Live:** https://clearbrief-eight.vercel.app
+
 Non-negotiables this build sticks to:
 
 - Never fills a gap with a guess - open items read "To be confirmed".
@@ -179,20 +181,46 @@ fixtures in `tests/fixtures/requests.json`.
 
 ## Deploying
 
-There is no build step - `npm start` is the entire deployment artifact. Any
-host that runs a long-lived Node 20+ process will work, e.g.:
+There is no build step - the same `requestHandler` in `server/server.js`
+runs everywhere; only the entry point differs.
+
+### Deployed here: Vercel (serverless)
+
+**Live at https://clearbrief-eight.vercel.app.**
+
+`api/index.js` re-exports `requestHandler` as a Vercel serverless function
+entry point, and `vercel.json` rewrites every path to it (so the exact same
+routing/static-file logic the local server uses handles the deployed site
+too - `src/`, `public/`, and `templates/` are included in the function bundle
+via `includeFiles`). Deployed with:
+
+```bash
+vercel deploy --prod
+```
+
+**Trade-off of this target:** Vercel's serverless filesystem is read-only
+except for `/tmp`, which does not persist across cold starts or separate
+instances. `DATA_DIR` is set to `/tmp/clearbrief-data` as a project
+environment variable so client-answer-link writes succeed instead of
+crashing, but that storage is **best-effort only** on this deployment - a
+link can disappear on a cold start or a redeploy instead of surviving the
+full 14 days. Sorting, the brief, questions, export, and AI-parsing are
+unaffected by this (they're stateless per request). See `KNOWN_LIMITS.md`.
+
+`ENABLE_AI` is left at its default (`false`) on this deployment - no
+`AI_API_KEY` was set, so AI parsing responds with the rule-based fallback
+there, exactly as it does locally with AI disabled.
+
+### Alternative: a persistent Node process (full feature parity)
+
+For a deployment where client-answer-links reliably persist for their full
+14-day lifetime, run `npm start` under a long-lived process instead:
 
 - **Render / Railway / Fly.io:** set the start command to `npm start`, set
   `PORT` from the platform's provided environment variable (the server
   already reads `process.env.PORT`), and set `ENABLE_AI`/`AI_API_KEY` as
-  secret environment variables if you want AI parsing on.
+  secret environment variables if you want AI parsing on. Give it persistent
+  disk for the `data/` directory (or set `DATA_DIR` to wherever that disk is
+  mounted).
 - **A plain VPS:** `git clone`, `npm start` under a process manager
   (systemd, pm2), reverse-proxied behind nginx/Caddy for TLS.
-
-Whichever host you pick, give it persistent disk for the `data/` directory if
-you want client-answer links to survive a restart (they're deleted after 14
-days regardless; without persistent disk they'd just disappear sooner, on
-every deploy/restart instead).
-
-This hackathon submission was **not deployed** to a public URL - see the
-final report for details.
